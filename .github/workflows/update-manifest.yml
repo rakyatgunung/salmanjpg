@@ -1,0 +1,35 @@
+name: Auto Update Database Manifest
+
+on:
+  push:
+    paths:
+      - 'data/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate data/manifest.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const files = fs.readdirSync("data")
+              .filter(f => /\.(kt|json)$/i.test(f) && f !== "manifest.json")
+              .sort();
+            fs.writeFileSync("data/manifest.json", JSON.stringify(files, null, 2));
+            console.log("Total database terindeks:", files.length);
+          '
+
+      - name: Commit manifest.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/manifest.json
+          git diff --staged --quiet || git commit -m "Auto-update data/manifest.json"
+          git push
